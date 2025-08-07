@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Smart Weather Dashboard</title>
+<style>
+  /* Base styles */
+  body, html {
+    margin: 0; padding: 0; height: 100%;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex; justify-content: center; align-items: center;
+    background: #eee;
+    transition: background-color 1s ease;
+  }
+  #dashboard {
+    width: 350px;
+    border-radius: 15px;
+    color: white;
+    padding: 20px;
+    box-sizing: border-box;
+    box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    transition: background 1s ease, box-shadow 1s ease;
+  }
+  input#cityInput {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: none;
+    margin-bottom: 15px;
+    outline: none;
+  }
+  h1 {
+    margin-top: 0;
+    text-align: center;
+  }
+  .temp {
+    font-size: 4rem;
+    font-weight: 700;
+    text-align: center;
+    margin: 5px 0;
+    animation: fadeInDown 0.7s ease forwards;
+  }
+  .condition {
+    font-size: 1.2rem;
+    text-align: center;
+    margin-bottom: 20px;
+    text-transform: capitalize;
+    animation: fadeInUp 0.7s ease forwards;
+  }
+  .details {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 20px;
+    animation: fadeIn 1s ease forwards;
+  }
+  .details div {
+    text-align: center;
+  }
+  #errorMsg {
+    text-align: center;
+    color: #ff4c4c;
+    margin-bottom: 10px;
+  }
+
+  /* Chart container */
+  #chartContainer {
+    width: 100%;
+    height: 200px;
+  }
+
+  /* Weather themes */
+  .sunny {
+    background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+    box-shadow: 0 0 20px #fda085;
+  }
+  .cloudy {
+    background: linear-gradient(135deg, #bdc3c7 0%, #2c3e50 100%);
+    box-shadow: 0 0 20px #2c3e50;
+  }
+  .rainy {
+    background: linear-gradient(135deg, #2980b9 0%, #6dd5fa 100%);
+    box-shadow: 0 0 20px #6dd5fa;
+  }
+  .snowy {
+    background: linear-gradient(135deg, #83a4d4 0%, #b6fbff 100%);
+    box-shadow: 0 0 20px #b6fbff;
+  }
+
+  /* Animations */
+  @keyframes fadeInDown {
+    from {opacity: 0; transform: translateY(-20px);}
+    to {opacity: 1; transform: translateY(0);}
+  }
+  @keyframes fadeInUp {
+    from {opacity: 0; transform: translateY(20px);}
+    to {opacity: 1; transform: translateY(0);}
+  }
+  @keyframes fadeIn {
+    from {opacity: 0;}
+    to {opacity: 1;}
+  }
+</style>
+</head>
+<body>
+
+<div id="dashboard" class="sunny">
+  <h1>Smart Weather Dashboard</h1>
+  <input type="text" id="cityInput" placeholder="Enter city (e.g. London)" />
+  <div id="errorMsg"></div>
+  <div id="weatherData" style="display:none;">
+    <div class="temp" id="temp"></div>
+    <div class="condition" id="condition"></div>
+    <div class="details">
+      <div><strong>Humidity</strong><br /><span id="humidity"></span>%</div>
+      <div><strong>Wind</strong><br /><span id="wind"></span> m/s</div>
+    </div>
+    <canvas id="forecastChart"></canvas>
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const API_KEY = "YOUR_OPENWEATHERMAP_API_KEY"; // <-- Replace this with your API key
+
+  const dashboard = document.getElementById("dashboard");
+  const cityInput = document.getElementById("cityInput");
+  const errorMsg = document.getElementById("errorMsg");
+  const weatherDataDiv = document.getElementById("weatherData");
+  const tempEl = document.getElementById("temp");
+  const conditionEl = document.getElementById("condition");
+  const humidityEl = document.getElementById("humidity");
+  const windEl = document.getElementById("wind");
+  const forecastCanvas = document.getElementById("forecastChart");
+  let forecastChart;
+
+  async function fetchWeather(city) {
+    errorMsg.textContent = "";
+    weatherDataDiv.style.display = "none";
+
+    try {
+      const weatherRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${API_KEY}`
+      );
+      const weatherData = await weatherRes.json();
+      if (weatherData.cod !== 200) {
+        throw new Error(weatherData.message);
+      }
+
+      // Fetch forecast
+      const forecastRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&units=metric&appid=${API_KEY}`
+      );
+      const forecastData = await forecastRes.json();
+      if (forecastData.cod !== "200") {
+        throw new Error(forecastData.message);
+      }
+
+      updateUI(weatherData, forecastData);
+    } catch (error) {
+      errorMsg.textContent = error.message;
+      dashboard.className = "";
+      weatherDataDiv.style.display = "none";
+    }
+  }
+
+  function updateUI(weather, forecast) {
+    // Update text
+    tempEl.textContent = Math.round(weather.main.temp) + "°C";
+    conditionEl.textContent = weather.weather[0].description;
+    humidityEl.textContent = weather.main.humidity;
+    windEl.textContent = Math.round(weather.wind.speed);
+
+    // Update theme class
+    dashboard.className = "";
+    const mainCondition = weather.weather[0].main.toLowerCase();
+    if (mainCondition.includes("cloud")) {
+      dashboard.classList.add("cloudy");
+    } else if (mainCondition.includes("rain") || mainCondition.includes("drizzle")) {
+      dashboard.classList.add("rainy");
+    } else if (mainCondition.includes("clear")) {
+      dashboard.classList.add("sunny");
+    } else if (mainCondition.includes("snow")) {
+      dashboard.classList.add("snowy");
+    } else {
+      dashboard.classList.add("sunny");
+    }
+
+    weatherDataDiv.style.display = "block";
+
+    // Prepare forecast chart data (next 8 periods ~24 hours)
+    const labels = forecast.list.slice(0, 8).map(item => {
+      const date = new Date(item.dt * 1000);
+      return date.getHours() + ":00";
+    });
+    const temps = forecast.list.slice(0, 8).map(item => item.main.temp);
+
+    const chartData = {
+      labels: labels,
+      datasets: [{
+        label: "Temp (°C)",
+        data: temps,
+        fill: true,
+        backgroundColor: "rgba(255,255,255,0.3)",
+        borderColor: "white",
+        tension: 0.3,
+        pointRadius: 3,
+        pointBackgroundColor: "white"
+      }]
+    };
+
+    if (forecastChart) {
+      forecastChart.data = chartData;
+      forecastChart.update();
+    } else {
+      forecastChart = new Chart(forecastCanvas, {
+        type: 'line',
+        data: chartData,
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              labels: { color: "white" }
+            }
+          },
+          scales: {
+            y: {
+              ticks: { color: "white" },
+              grid: { color: "rgba(255,255,255,0.3)" }
+            },
+            x: {
+              ticks: { color: "white" },
+              grid: { color: "rgba(255,255,255,0.3)" }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // Initial fetch for default city
+  fetchWeather("London");
+
+  // Fetch on enter key pressed
+  cityInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter" && cityInput.value.trim() !== "") {
+      fetchWeather(cityInput.value.trim());
+    }
+  });
+</script>
+
+</body>
+</html>

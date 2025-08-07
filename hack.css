@@ -1,0 +1,54 @@
+.container{ 
+    width: 600px;
+    height: 650px;
+    border: 5px solid;
+    display: grid;
+    grid-template-columns: repeat(3,100px);
+    grid-template-rows: repeat(3,100px);
+    justify-content: center;
+    align-content: center;
+    gap:10px;
+};
+
+.container>div{
+    background-color: blanchedalmond;
+   color: black;
+   font-size: 30px;
+   border: 2px solid;
+   padding: 5px 10px;
+   text-align: center;
+   border-radius: 10px;
+}
+.e1{
+    justify-self: start;
+}
+.e1-1{
+    grid-column: 100px;
+    grid-row: 100px;
+    background-color: aqua;
+    height: 150px;
+    width: 100px;
+}
+.e2-2{
+     grid-column: 1px;
+    grid-row: 1px;
+    background-color: rgb(25, 235, 29);
+    height: 150px;
+    width: 100px;
+    auto
+}
+
+.e3-3{
+     grid-column: 100px;
+    grid-row: 1px;
+    background-color: rgb(238, 0, 255);
+    height: 150px;
+    width: 100px;
+}
+.e4-4{
+    grid-column: 1px;
+    grid-row: 1px;
+    background-color: rgb(193, 27, 30);
+    height: 150px;
+    width: 100px;
+}
